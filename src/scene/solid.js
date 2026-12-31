@@ -18,7 +18,13 @@ export function slices(g, n = 14) {
 const VERT = /* glsl */`
 attribute vec4 aPos,aNor,aCol;uniform vec3 uMin;uniform float uScale;uniform vec4 uPart[18];uniform float uBuild;
 #ifdef LIV
-uniform vec3 uFoldP;uniform float uWing;varying vec3 vP,vL;
+uniform vec3 uFoldP;uniform float uWing,uHook;varying vec3 vP,vL;
+#endif
+#ifdef RIG
+uniform mat4 uRig[20];
+#endif
+#ifdef EXPL
+uniform vec4 uExpl;
 #endif
 
 varying vec3 vW,vN,vC,vO;varying vec3 vK; // vK: ao, material, part
@@ -33,8 +39,14 @@ void main(){float am=aPos.w;float mt=floor(am/256.);vK=vec3((am-mt*256.)/255.,mt
   #ifdef SPIN // rotors and propellers on aircraft: parts 1..4 spin about their stored axis
   int id=int(vK.z);if(id>0&&id<9){vec4 q=uPart[id];float c=cos(q.w),s=sin(q.w);vec3 r=p-q.xyz;if(id<5){p=vec3(r.x,c*r.y-s*r.z,s*r.y+c*r.z)+q.xyz;n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}else{p=vec3(c*r.x+s*r.z,r.y,-s*r.x+c*r.z)+q.xyz;n=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);}}
   #endif
+  #ifdef RIG // working models: one matrix per part
+  {int rid=int(vK.z);if(rid<20){p=(uRig[rid]*vec4(p,1.)).xyz;n=normalize(mat3(uRig[rid])*n);}}
+  #endif
+  #ifdef EXPL // pull the ship apart along her building-block seams
+  if(uExpl.w>0.){float id=aNor.w,t=floor(id/13.),c=mod(id,13.);t=max(t,1.);if(id>61.5)t=5.1;else if(id>60.5)t=4.;else if(id>59.5)t=.45;p.y+=(t-1.)*uExpl.x;p.x-=(c-6.)*uExpl.y;}
+  #endif
   #ifdef LIV // folding wing panels; markings always follow the unfolded shape
-  vP=p;vL=n;int fid=int(vK.z);if(fid==20||fid==23){float sd=p.z<0.?-1.:1.;vec2 r=vec2(p.y-uFoldP.x,p.z*sd-uFoldP.y),m2=vec2(n.y,n.z*sd);
+  vP=p;vL=n;int fid=int(vK.z);if(fid==24){float c=cos(uHook),s=sin(uHook);vec2 r=p.xy-vec2(-6.4,1.78);p.xy=vec2(c*r.x-s*r.y,s*r.x+c*r.y)+vec2(-6.4,1.78);}if(fid==20||fid==23){float sd=p.z<0.?-1.:1.;vec2 r=vec2(p.y-uFoldP.x,p.z*sd-uFoldP.y),m2=vec2(n.y,n.z*sd);
     #ifdef FOLDED
     float a=uFoldP.z,c=cos(a),s=sin(a);vP.y=uFoldP.x+r.x*c-r.y*s;vP.z=sd*(uFoldP.y+r.x*s+r.y*c);vL.y=m2.x*c-m2.y*s;vL.z=sd*(m2.x*s+m2.y*c);
     #else
@@ -60,7 +72,11 @@ void main(){float am=aPos.w;float mt=floor(am/256.);vK=vec3((am-mt*256.)/255.,mt
 const CLIP = `if(vW.z<uCut||vW.y<uClipY)discard;`;
 const BAYS = `if(mt==6&&vO.y>8.&&vO.y<15.&&abs(vO.z)>20.5&&vO.x<30.){for(int i=0;i<12;i++){vec4 b=uBays[i];if(b.w*vO.z<=0.)continue;vec2 c=vec2((b.x+b.y)*.5,b.z),h=vec2((b.y-b.x)*.5,abs(b.w));vec2 d=abs(vO.xy-c)-h+.5;if(length(max(d,0.))<.5&&max(d.x,d.y)<.5)discard;}}`;
 const FRAG = /* glsl */`
-varying vec3 vW,vN,vC,vO,vK;uniform sampler2D uDeck,uNoise;uniform float uIndoor,uHi,uInk,uDim;uniform vec3 uHiCol;uniform vec4 uBays[12];uniform float uBurn,uSodium,uSteam;
+varying vec3 vW,vN,vC,vO,vK;uniform sampler2D uDeck,uNoise;uniform float uIndoor,uHi,uInk,uDim;uniform vec3 uHiCol;uniform vec4 uBays[12];
+#ifdef PICK
+uniform float uPickId;
+#endif
+uniform float uBurn,uSodium,uSteam,uFlowT,uFlowOn,uHeat;uniform vec2 uSel;uniform vec3 uSelBg;
 #ifdef BUILD
 varying float vHeat;
 #endif
@@ -75,6 +91,14 @@ void main(){${CLIP}
   if(mt!=15)discard;gl_FragColor=vec4(0.,0.,0.,clamp((1.-ao)*1.08-.03,0.,.86)*(1.-uUnder));return;
   #else
   if(mt==15)discard;
+  #endif
+  #ifdef PICK
+  if(mt==16||mt==18||mt==12&&PICK<0)discard;gl_FragColor=vec4(vW,vK.z+uPickId*256.);return;
+  #endif
+  #ifdef SHEER // glass casings and water in the working models
+  if(mt!=16&&mt!=18)discard;{vec3 V=normalize(cameraPosition-vW),N=normalize(vN);float nv=abs(dot(N,V)),f=pow(1.-nv,2.4);vec3 b=vC*vC;if(mt==16){gl_FragColor=vec4(b*(.35+.9*ambient(vec3(0.,1.,0.)))*uSelBg.b*1.2,.045+.40*f);}else{vec3 R=reflect(-V,N);gl_FragColor=vec4(b*(.55+.5*ambient(N))+sky(vec3(R.x,abs(R.y),R.z),2.)*(.03+.5*f*f),.62);}return;}
+  #else
+  if(mt==16||mt==18)discard;
   #endif
   #ifdef CLEAR // see-through canopies are drawn on their own, after everything solid
   if(mt==12)discard;
@@ -114,12 +138,16 @@ vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);bool back=gl_FrontFacin
       float gr=vnoise(p*31.)*.6+vnoise(p*61.)*.4;alb*=mix(1.,.62+.78*gr,smoothstep(40.,8.,dist));N=normalize(N+vec3(gr-.5,0.,vnoise(p*47.+9.)-.5)*.5*smoothstep(30.,6.,dist));}
   }else if(mt==2){rough=.06;metal=0.;alb=vec3(.006,.012,.011);emi=(vec3(.10,.62,.46)*.5+vec3(.9,.5,.2)*.12)*uNight*.5*(.5+.5*vnoise(p*vec3(.5,.7,.5)));
   }else if(mt==3){emi=alb*mix(.12,5.2,uNight);alb*=.75;
+    #ifdef RIG
+    emi=vC*vC*vec3(1.,.72,.42)*uHeat*(3.2+.7*sin(uTime*9.+vO.x*31.+vO.z*17.));alb=mix(vec3(.16,.15,.14),alb,uHeat);
+    #endif
   }else if(mt==4){rough=.42;metal=.75;
   }else if(mt==5){rough=.75;
   }else if(mt==7){rough=.38;alb*=.93+.1*vnoise(p*.8);
   }else if(mt==12){rough=.07;alb=vec3(.016,.017,.014);metal=.0;
   }else if(mt==11){rough=.6;emi=vec3(1.,.36,.08)*uBurn*7.;alb*=.3;
   }else if(mt==14){float w=fract(p.x*.055+p.y*.09+p.z*.02+uTime*.42);emi=alb*(.55+2.6*uSteam*(.25+smoothstep(.55,1.,w)*smoothstep(1.,.97,w)*2.2));alb*=.4;
+  }else if(mt==17){float w=fract(ao*40./2.6-uFlowT);w=smoothstep(0.,.62,w)*smoothstep(1.,.80,w);emi=alb*mix(.34,.16+.92*w,uFlowOn);alb*=.42;ao=1.;rough=.35;
   }else if(mt==13){rough=.9;
   }else if(mt==10){rough=.30;metal=1.;alb=mix(alb,vec3(.10,.12,.09),.25*vnoise(p*3.));}
   vec3 col;
@@ -137,12 +165,16 @@ vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);bool back=gl_FrontFacin
   #ifdef BUILD
   if(vHeat>.01){float dx=1e3;float bx[14];bx[0]=175.;bx[1]=140.;for(int i=2;i<13;i++)bx[i]=140.-26.*float(i-1);bx[13]=-175.;for(int i=0;i<14;i++)dx=min(dx,abs(vO.x-bx[i]));dx=min(dx,min(abs(vO.y+3.4),min(abs(vO.y-5.6),abs(vO.y-15.7))));float fl=.65+.5*vnoise(vec3(vO.xy*1.6,uTime*7.));col+=vec3(1.,.42,.10)*exp(-dx*3.4)*vHeat*9.*fl+vec3(1.,.8,.55)*exp(-dx*15.)*vHeat*16.*fl;}
   #endif
-  gl_FragColor=vec4(fogged(col,vW),1.);}`;
-export const STEAM = { value: 0 };
+  col=fogged(col,vW);
+  if(uSel.x>-.5){float me=step(uSel.x-.5,vK.z)*step(vK.z,uSel.y+.5);vec3 g=vec3(dot(col,vec3(.3,.55,.15)));col=mix(mix(mix(col,g,.7),uSelBg,.46),col*1.12+vec3(.95,.12,.46)*(.05+.7*pow(1.-max(dot(N,V),0.),2.2)),me);}
+  gl_FragColor=vec4(col,1.);}`;
+export const STEAM = { value: 0 }, FLOW = { uFlowT: { value: 0 }, uFlowOn: { value: 1 }, uHeat: { value: 1 }, uSelBg: { value: new THREE.Color(.05, .045, .07) } }, PICKABLE = [];
 export const tex = { uDeck: { value: null }, uNoise: { value: null } };
-export function solid(geo, { build = false, parts = false, hull = false, spin = false, air = false, indoor = false, sodium = 0, dim = 1, own = null, liv = null, folded = false, clear = false, glass = false, crew = false, ground = false, defs = null } = {}) {
-  const defines = {}; if (build) defines.BUILD = ''; if (parts) defines.PARTS = ''; if (hull) defines.HULLPAINT = ''; if (spin) defines.SPIN = ''; if (air) defines.AIRFRAME = ''; if (liv) defines.LIV = ''; if (folded) defines.FOLDED = ''; if (clear) defines.CLEAR = ''; if (glass) defines.GLASS = ''; if (crew) defines.CREW = ''; if (ground) defines.GROUND = ''; Object.assign(defines, defs || {});
-  const uniforms = { ...U, ...tex, uMin: { value: new THREE.Vector3(...geo.userData.min) }, uScale: { value: geo.userData.scale }, uIndoor: { value: indoor ? 1 : 0 }, uDim: { value: dim }, uBurn: { value: 0 }, uSodium: { value: sodium }, uSteam: STEAM, ...(liv || {}), ...(own || {}) };
-  const m = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + FRAG, side: THREE.DoubleSide, transparent: glass || ground, depthWrite: !(glass || ground) }); if (glass || ground) return m;
+export function solid(geo, { build = false, parts = false, hull = false, spin = false, air = false, indoor = false, sodium = 0, dim = 1, own = null, liv = null, folded = false, clear = false, glass = false, crew = false, ground = false, sheer = false, rig = null, expl = null, sel = null, name = '', defs = null } = {}) {
+  const defines = {}; if (build) defines.BUILD = ''; if (parts) defines.PARTS = ''; if (hull) defines.HULLPAINT = ''; if (spin) defines.SPIN = ''; if (air) defines.AIRFRAME = ''; if (liv) defines.LIV = ''; if (folded) defines.FOLDED = ''; if (clear) defines.CLEAR = ''; if (glass) defines.GLASS = ''; if (crew) defines.CREW = ''; if (ground) defines.GROUND = ''; if (sheer) defines.SHEER = ''; if (rig) defines.RIG = ''; if (expl) defines.EXPL = ''; Object.assign(defines, defs || {});
+  const uniforms = { ...U, ...tex, uMin: { value: new THREE.Vector3(...geo.userData.min) }, uScale: { value: geo.userData.scale }, uIndoor: { value: indoor ? 1 : 0 }, uDim: { value: dim }, uBurn: { value: 0 }, uSodium: { value: sodium }, uSteam: STEAM, ...FLOW, uSel: sel || { value: new THREE.Vector2(-1, -1) }, uHook: { value: 0 }, ...(rig ? { uRig: rig } : {}), ...(expl ? { uExpl: expl } : {}), ...(liv || {}), ...(own || {}) };
+  const m = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + FRAG, side: THREE.DoubleSide, transparent: glass || ground || sheer, depthWrite: !(glass || ground || sheer) }); if (glass || ground || sheer) return m;
+  // identity pass: position and part number under the pointer, compiled only when it is first needed
+  m.userData.name = name; m.userData.mkPick = () => { const id = PICKABLE.push(name) - 1; return m.userData.pick = new THREE.ShaderMaterial({ defines: { ...defines, PICK: clear ? 1 : 1 }, uniforms: { ...uniforms, uPickId: { value: id } }, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + FRAG, side: THREE.DoubleSide }); };
   m.userData.depth = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + `varying vec3 vW,vN,vC,vO,vK;void main(){${CLIP}if(vK.y>14.5)discard;gl_FragColor=vec4(1.);}`, side: THREE.DoubleSide, colorWrite: false }); return m;
 }

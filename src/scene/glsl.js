@@ -6,7 +6,7 @@ const arr = (n, f) => Array.from({ length: n }, f);
 export const U = {
   uTime: { value: 0 }, uSkyA: { value: null }, uSkyB: { value: null }, uSkyMix: { value: 0 }, uRotA: { value: 0 }, uRotB: { value: 0 }, uGainA: { value: 1 }, uGainB: { value: 1 },
   uShA: { value: arr(9, () => new Vector3()) }, uShB: { value: arr(9, () => new Vector3()) },
-  uSunDir: { value: new Vector3(.5, .5, .3) }, uSunCol: { value: new Color(3, 3, 3) }, uShadow: { value: null }, uShadowMat: { value: new Matrix4() }, uShadowOn: { value: 1 },
+  uSunDir: { value: new Vector3(.5, .5, .3) }, uSunCol: { value: new Color(3, 3, 3) }, uShadow: { value: null }, uShadowMat: { value: new Matrix4() }, uShadowOn: { value: 1 }, uBounce: { value: new Color(0, 0, 0) },
   uNight: { value: 0 }, uGlow: { value: 1 }, uCut: { value: -1e5 }, uHaze: { value: .00006 }, uUnder: { value: 0 }, uUnderCol: { value: new Color(.012, .125, .175) }, uHiCol: { value: new Color(1, 1, 1) }, uVol: { value: noiseVolume() },
   uClipY: { value: -1000 }, uMirror: { value: 0 }, uSpeed: { value: 15 }, uFlow: { value: new Vector2() }, uSea: { value: 1 }, uWakeAmt: { value: 1 }, uFlat: { value: 0 },
   uPart: { value: arr(18, () => new Vector4(0, 0, 0, 0)) }, uBuild: { value: 2 }, uBuildSeed: { value: 0 }, uWaterY: { value: 0 }, uHi: { value: -1 }, uInk: { value: 0 },
@@ -19,7 +19,7 @@ precision highp float; precision highp int; precision highp sampler2D;
 precision highp sampler3D;uniform sampler3D uVol;
 uniform float uTime,uSkyMix,uRotA,uRotB,uGainA,uGainB,uNight,uGlow,uCut,uHaze,uUnder,uClipY,uShadowOn,uWaterY,uFlat,uMirror;
 uniform sampler2D uSkyA,uSkyB; uniform sampler2D uShadow; uniform mat4 uShadowMat;
-uniform vec3 uShA[9]; uniform vec3 uShB[9]; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uUnderCol;
+uniform vec3 uShA[9]; uniform vec3 uShB[9]; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uUnderCol,uBounce;
 uniform vec4 uLampPos[8]; uniform vec3 uLampCol[8];
 vec3 rotY(vec3 d,float a){float c=cos(a),s=sin(a);return vec3(c*d.x+s*d.z,d.y,-s*d.x+c*d.z);}
 vec3 decodeSky(vec3 e){e=pow(e,vec3(2.2));return e/max(1.-e,vec3(.045));}
@@ -47,7 +47,7 @@ vec3 shade(vec3 wp,vec3 N,vec3 V,vec3 alb,float rough,float metal,float ao,float
   vec3 f0=mix(vec3(.04),alb,metal);float a=rough*rough;vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float k=a*.5+.01;float G=1./((nl*(1.-k)+k)*(nv*(1.-k)+k)*4.);
   vec3 dif=alb*(1.-metal);vec3 sun=uSunCol*nl*sh;vec3 c=dif*(sun/PI*1.6+ambient(N)*ao*1.35+lamps(wp,N)*mix(ao,1.,.4))+sun*F*D_GGX(nh,a)*G;
   if(uUnder>.5){vec3 q=vec3(wp.xz*.33+N.xz*wp.y*.2,uTime*.55);float ca=1.-abs(2.*vnoise(q)-1.);ca*=1.-abs(2.*vnoise(q*1.9+7.)-1.);ca=pow(ca,3.)*4.;float wl=max(dot(N,V),0.)*exp(-length(cameraPosition-wp)*.018)*1.5;c=dif*vec3(1.,.80,.56)*wl*1.6+f0*metal*vec3(1.,.78,.5)*(pow(max(dot(N,normalize(V+vec3(0.,.55,0.))),0.),5.)*2.6+wl*.7)+dif*(uUnderCol*(2.6+3.2*N.y)+vec3(.55,.75,.72)*(max(N.y*.6+.4,0.)*(.35+ca)))*mix(ao,1.,.3)*1.15+f0*mix(vec3(0.),vec3(.35,.7,.75)*pow(max(dot(reflect(-V,N),vec3(0.,1.,0.)),0.),2.)*2.2,metal);return c;}
-  vec3 R=reflect(-V,N);vec3 Fa=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);vec3 env=R.y>-.02?sky(R,2.+rough*7.):sky(vec3(R.x,-R.y*.6+.05,R.z),4.+rough*5.)*vec3(.22,.3,.34);c+=env*Fa*ao*ao*(1.-rough*.55);return c;}
+  vec3 R=reflect(-V,N);vec3 Fa=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);vec3 env=R.y>-.02?sky(R,2.+rough*7.):sky(vec3(R.x,-R.y*.6+.05,R.z),4.+rough*5.)*vec3(.22,.3,.34);if(uBounce.r>0.)env=mix(env*.8,uBounce,smoothstep(.28,-.12,R.y)*.9);c+=env*Fa*ao*ao*(1.-rough*.55);if(uBounce.r>0.)c+=dif*uBounce*max(.35-.65*N.y,0.)*.55*ao;return c;}
 #endif
 `;
 export const FCOMMON = '#define FRAG\n' + COMMON;

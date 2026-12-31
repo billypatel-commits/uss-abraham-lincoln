@@ -35,6 +35,9 @@ export function rng(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F
 
 export class Mesh {
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.t = []; this.i = []; this.col = [.5, .5, .5]; this.mat = 0; this.part = 0; this.xf = [[1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]]; }
+  // name everything built between open(id) and close(), unless something inside already named itself
+  open(id) { (this.ids ||= []).push([id, this.count]); return this; }
+  close() { const [id, a] = this.ids.pop(); for (let i = a; i < this.t.length; i++) if (!this.t[i]) this.t[i] = id; return this; }
   get count() { return this.p.length / 3; }
   style(col, mat = this.mat, part = this.part) { this.col = typeof col === 'number' ? hex(col) : col; this.mat = mat; this.part = part; return this; }
   // transform stack: rotation (3x3 row-major) + translation

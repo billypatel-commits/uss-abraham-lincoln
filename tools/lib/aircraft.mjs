@@ -75,7 +75,7 @@ export function hornet(fold, { two = false, growler = false, hd = false } = {}) 
   });
   strut(m, 5.0, 0, 1.85, .1, 4.75, 0, -1.2); wheel(m, 5.05, .19, .28, .16); wheel(m, 5.05, -.19, .28, .16); m.style(GEAR, A.paint).bar([5.1, .32, 0], [5.95, .16, 0], .09); m.style(0xfff2cf, A.white).cyl([5.12, .95, 0], [5.2, .95, 0], .09, .09, 10); // launch bar and taxi light
   if (growler) { m.style(DARK, A.paint); loft(m, [[1.1, 1.28, .05, .05, .05], [.6, 1.28, .26, .26, .26, 2.6], [-3, 1.28, .26, .26, .26, 2.6], [-3.5, 1.28, .1, .1, .1]], 12); } else tank(m, -1, 1.22, 0, 5, .34);
-  m.style(0xe9ebe8, A.paint); for (let i = 0; i < 7; i++) m.style(i & 1 ? 0x23282a : 0xe4e6e2, A.paint).bar(mix3([-6.4, 1.78, 0], [-9.1, 1.62, 0], i / 7), mix3([-6.4, 1.78, 0], [-9.1, 1.62, 0], (i + 1) / 7), .085); m.style(0x3a3e40, A.metal).cbox(-9.2, 1.58, 0, .3, .16, .16);
+  m.part = 24; for (let i = 0; i < 7; i++) m.style(i & 1 ? 0x23282a : 0xe4e6e2, A.paint).bar(mix3([-6.4, 1.78, 0], [-9.1, 1.62, 0], i / 7), mix3([-6.4, 1.78, 0], [-9.1, 1.62, 0], (i + 1) / 7), .085); m.style(0x3a3e40, A.metal).cbox(-9.2, 1.58, 0, .3, .16, .16); m.part = 0;
   if (fold) chains(m, [[5.0, .15, 1.3, 1.5], [5.0, -.15, 1.3, -1.5], [-1.9, 1.5, 1.2, 1.7], [-1.9, 1.6, -1.6, 1.5], [-1.9, -1.5, 1.2, -1.7], [-1.9, -1.6, -1.6, -1.5]]); return m;
 }
 export function f35c(fold, { hd = false } = {}) {
