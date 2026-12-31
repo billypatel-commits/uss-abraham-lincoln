@@ -2,7 +2,7 @@
 export const KEYS = [
   { id: 'hero', port: { at: [30, 18, 0], r: 250, az: 24, el: -1.2, yaw: 4.0, ms: [.02, .03], mr: 1 }, at: [10, 24, 0], r: 372, az: 51, el: -1.6, fov: 33, yaw: 4.52, exp: .86, shift: [0, -.045], ms: [0, .06], sea: .5, mr: .95 },
   { id: 'intro', at: [-42, 16, 8], r: 150, az: 104, el: 1.2, fov: 38, yaw: 4.55, exp: .74, shift: [.17, 0], sea: .5 },
-  { id: 'scale', port: { az: 58, r: 395, el: 8, ms: [0, .06] }, at: [0, 14, 0], r: 405, az: 90, el: 4.5, fov: 37, sky: 'gold', yaw: 2.1, exp: 1.05, shift: [0, .05], sea: .5, drift: .4 },
+  { id: 'scale', port: { az: 58, r: 395, el: 8, ms: [0, .06] }, at: [0, 14, 0], r: 405, az: 90, el: 4.5, fov: 37, sky: 'gold', yaw: 2.1, exp: 1.05, shift: [0, -.1], sea: .5, drift: .4 },
   { id: 'compare', port: { az: 40, r: 330, el: 20 }, at: [8, 10, 10], r: 400, az: 62, el: 21, fov: 35, sky: 'gold', yaw: 1.9, exp: 1.5, scale: 1, fleet: 0, shift: [.165, 0], sea: .45, speed: 0, wake: 0 },
   { id: 'keel', port: { az: 20, r: 140 }, at: [10, -6, 0], r: 165, az: 34, el: 15, fov: 44, sky: 'night', yaw: 3.9, exp: 1.25, warm: -2.1, dock: 1, build: .02, water: -13.6, flat: 1, speed: 0, wake: 0, fleet: 0, shift: [.15, 0], sea: 0 },
   { id: 'blocks', port: { az: 30, r: 190 }, at: [6, 2, 0], r: 215, az: 52, el: 13, fov: 44, sky: 'night', yaw: 3.9, exp: 1.25, warm: -2.1, dock: 1, build: .52, water: -13.6, flat: 1, speed: 0, wake: 0, fleet: 0, shift: [.15, 0], sea: 0 },
