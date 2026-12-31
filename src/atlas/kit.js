@@ -1,6 +1,7 @@
 // Small parts the atlas panels are built from: controls, dials, one kind of chart, and leader-line labels.
 export const h = (tag, at = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(at)) { if (v == null || v === false && !k.startsWith('aria-')) continue; if (k.startsWith('on')) e[k] = v; else if (k === 'html') e.innerHTML = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v === true && !k.startsWith('aria-') ? '' : v); } for (const c of kids.flat()) if (c != null && c !== false) e.append(c); return e; };
 const NS = 'http://www.w3.org/2000/svg', s = (tag, at = {}, text) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); if (text != null) e.textContent = text; return e; };
+export const TOUCH = matchMedia('(hover:none)').matches;
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, num = (v, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 
 export function slider(label, { min, max, step = 1, value, fmt = v => v, ends, on, id }) {

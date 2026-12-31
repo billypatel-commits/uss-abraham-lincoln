@@ -1,7 +1,7 @@
 // A drafting table for the working models: paper or blueprint, a measured grid, real shadows.
 import * as THREE from 'three'; import { COMMON, FCOMMON, U } from './glsl.js'; import { loadMesh, solid, FLOW } from './solid.js'; const B = import.meta.env.BASE_URL;
 const col = h => new THREE.Color().setHex(h, THREE.NoColorSpace).convertSRGBToLinear();
-export const SHEETS = { paper: { bg: 0xf5eddb, line: 0xb98f6a, major: 0xa81f74, sh: .62, sky: 'day', exp: 1.0, heat: 1, bounce: 0xe8dcc0 }, blue: { bg: 0x10243f, line: 0x3f6f9e, major: 0x7fb4dc, sh: .75, sky: 'day', exp: .82, heat: 1.6, bounce: 0x2c5a8c } };
+export const SHEETS = { paper: { bg: 0xf5eddb, line: 0xb98f6a, major: 0xa81f74, sh: .62, sky: 'day', exp: .94, heat: 1, bounce: 0xe8dcc0 }, blue: { bg: 0x10243f, line: 0x3f6f9e, major: 0x7fb4dc, sh: .75, sky: 'day', exp: .82, heat: 1.6, bounce: 0x2c5a8c } };
 export class Studio {
   constructor(world) {
     this.w = world; this.models = {}; this.group = new THREE.Group(); this.group.visible = false; world.stage.solids.add(this.group); this.u = { uBg: { value: col(0xf5eddb) }, uLine: { value: col(0xb98f6a) }, uMajor: { value: col(0xa81f74) }, uSh: { value: .6 }, uC: { value: new THREE.Vector3() }, uR: { value: 60 }, uUnit: { value: 1 } };

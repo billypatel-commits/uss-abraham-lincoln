@@ -57,6 +57,7 @@
 @media (max-width:860px),(max-aspect-ratio:1/1){
   .ax-top{padding:max(.55rem,env(safe-area-inset-top)) .6rem 0;gap:.4rem}.ax-btn.back{padding-inline:.8rem}.ax-tool[aria-label="Full screen"],.ax-tool[aria-label="Keys and gestures"]{display:none}
   .ax-panel{inset:auto 0 calc(58px + env(safe-area-inset-bottom));width:auto;max-height:46svh;border-radius:14px 14px 0 0}.ax-grab{display:block;flex:none;min-height:34px;padding:0;color:var(--ax-dim)!important;font-size:.95rem!important}.ax-grab::before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--ax-chip2);margin:7px auto 0}.ax-body{padding:.1rem 1.1rem 1.2rem}.ax-body h2{font-size:1.4rem}.ax-body .intro{font-size:.98rem;margin:.25rem 0 .5rem}.ax-seg.tabs{margin:0 -1.1rem .9rem;padding:0 1.1rem}#atlas.folded .ax-body{display:none}#atlas.folded .ax-grab{min-height:44px}
+  .ax-row.act{order:-2}.ax-row.act+*{order:-1}
   .ax-card{position:relative;left:auto!important;right:auto!important;bottom:auto;width:auto;box-shadow:none;background:var(--ax-chip);margin:.3rem 0 .9rem}.ax-steps p:not(.sub){min-height:0;font-size:1rem}.ax-steps h3{font-size:1.25rem}
   .ax-tabs{padding:.35rem .5rem max(.35rem,env(safe-area-inset-bottom));justify-content:flex-start}.ax-tabs button{padding:.4rem .85rem}
   .ax-hud .ball{top:4.6rem;left:.8rem;padding:.5rem 2.3rem;transform:scale(.72);transform-origin:0 0}.ax-hud .call{left:58%;top:5.4rem;font-size:1.35rem;translate:-30% 0}.ax-hud dl{left:auto;right:1rem;top:8rem;text-align:right}.ax-hud dd{font-size:1.25rem}

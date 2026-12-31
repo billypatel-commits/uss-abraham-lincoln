@@ -101,8 +101,8 @@ function deck(m) {
   // elevators
   ELEV.forEach((e, k) => {
     m.part = P.elev + k; const o = (e.side > 0 ? stbd : port)((e.s0 + e.s1) / 2) + (e.side > 0 ? .7 : .5), g = .07, i = e.inb * FT + g, x0 = X(e.s1) + g, x1 = X(e.s0) - g, xd = e.diag ? X(e.diag) : x1, z = v => e.side * v;
-    const plan = e.diag ? [[x0, i], [xd, i], [x1, stbd(e.s0) - .2], [x1, o], [x0, o]] : [[x0, i], [x1, i], [x1, o], [x0, o]];
-    m.style(0x3a3d3e, M.deck); const rows = between(x0, x1, 2.4).map(x => { const zi = e.diag && x > xd ? lerp(i, stbd(e.s0) - .2, (x - xd) / (x1 - xd)) : i; return Array.from({ length: 9 }, (_, q) => [x, D, z(lerp(zi, o, q / 8))]); }); m.grid(rows, { flip: e.side < 0 });
+    const plan = e.diag ? [[x0, i], [xd, i], [x1, stbd(e.s0) + .1], [x1, o], [x0, o]] : [[x0, i], [x1, i], [x1, o], [x0, o]];
+    m.style(0x3a3d3e, M.deck); const rows = (e.diag ? [...between(x0, xd, 2.4).slice(0, -1), ...between(xd, x1, 2.4)] : between(x0, x1, 2.4)).map(x => { const zi = e.diag && x > xd ? lerp(i, stbd(e.s0) + .1, (x - xd) / (x1 - xd)) : i; return Array.from({ length: 9 }, (_, q) => [x, D, z(lerp(zi, o, q / 8))]); }); m.grid(rows, { flip: e.side < 0 });
     m.style(HAZE, M.paint); for (let q = 0; q < plan.length; q++) { const a = plan[q], b = plan[(q + 1) % plan.length], A = [a[0], 0, z(a[1])], B = [b[0], 0, z(b[1])], F = (p, y) => [p[0], y, p[2]]; e.side > 0 ? m.quad(F(B, 17.9), F(A, 17.9), F(A, D), F(B, D), 3) : m.quad(F(A, 17.9), F(B, 17.9), F(B, D), F(A, D), 3); }
     for (let x = x0 + 1; x <= x1 - .9; x += (x1 - x0 - 2) / 6) { const zi = e.diag && x > xd ? stbd(e.s0) - 3 : i + .4; m.style(HAZE_D).box(x - .16, 16.5, z(zi), x + .16, 17.9, z(o - .6), { step: 3 }); }
     for (const zz of [i + 1.4, lerp(i, o, .5), o - 1]) { m.box(x0 + .3, 16.3, z(zz - .2), (e.diag && zz < 30 ? xd : x1) - .3, 17.9, z(zz + .2), { step: 3 }); }
@@ -150,7 +150,7 @@ function edges(m) { // catwalks, nets, rafts, whips, sponson platforms
   const whip = N(m, 32, (s, side, h = 10.5, tilt = .1) => { const b = [X(s), 17.8, side * ((side > 0 ? stbd : port)(s) + 1.5)]; m.style(0x596063, M.paint).cyl(b, [b[0], b[1] + 1.2, b[2] + side * .15], .16, .12, 6); m.cyl([b[0], b[1] + 1.2, b[2] + side * .15], [b[0], b[1] + h, b[2] + side * (h * tilt + .15)], .07, .025, 5); });
   whip(18, 1, 11); whip(134, 1); whip(30, -1, 9, .5); whip(692, -1, 10, .9); whip(612, -1, 8, .15); whip(848, -1, 10, .6); whip(1010, 1, 9);
   // deck-edge lighting
-  m.open(33); for (const [side, edge] of [[1, stbd], [-1, port]]) for (let s = 30; s < 1080; s += 24) if (!skip(s, side)) m.style(0x6ea8ff, M.lamp).cbox(X(s), D + .07, side * (edge(s) - .25), .22, .1, .22); m.close();
+  m.open(33); for (const [side, edge] of [[1, stbd], [-1, port]]) for (let s = 30; s < 1080; s += 24) if (!skip(s, side)) { const z = side * (edge(s) - .28); m.style(0x4a5052, M.paint).cyl([X(s), D, z], [X(s), D + .05, z], .17, .15, 12); m.style(0x6ea8ff, M.lamp).cyl([X(s), D + .05, z], [X(s), D + .1, z], .1, .09, 10); m.cyl([X(s), D + .1, z], [X(s), D + .13, z], .09, .04, 10); } m.close();
   // fantail interior
   m.open(34); m.style(0x565d60, M.paint).box(TRANSOM + 11, 8.3, -14, TRANSOM + 11.2, 15.7, 14, { step: 3 }); m.box(TRANSOM + .05, 8.2, -14.5, TRANSOM + 11, 8.4, 14.5, { step: 3 }); m.box(TRANSOM + .05, 15.2, -14.5, TRANSOM + 11, 15.4, 14.5, { step: 3 }); for (const z of [-9, -4, 1, 6, 11]) { m.style(0xffa24a, M.lamp).cbox(TRANSOM + 5, 15.1, z, 1.2, .12, .5); } m.style(HAZE_D, M.paint); m.rail([[TRANSOM + .1, 8.9, -12], [TRANSOM + .1, 8.9, 12]], 1.1, 2); for (const z of [-3, 3]) m.cbox(TRANSOM + 7, 9.6, z, 3.4, 2.4, 2); m.close();
 }
