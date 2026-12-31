@@ -1,11 +1,12 @@
 // Working models for the atlas: catapult, arresting engine, propulsion plant. Metres. Part ids drive both motion and names.
 import { Mesh, lerp, mix3, curve, sub, add, mul, norm, cross, len } from './mesh.mjs';
+import { CAT, GEAR, PLANT } from './machine-dims.mjs'; export { CAT, GEAR, PLANT };
 export const G = { paint: 0, metal: 4, black: 5, white: 7, brass: 10, lamp: 3, ghost: 16, flow: 17, water: 18 };
 const CUT = 0xd8502a, STEEL = 0xaab0b1, DARK = 0x4a5256, GREEN = 0x5c7a6a, BUFF = 0xcdb98a, LAG = 0xe8e2d2, BRASS = 0xb98a3c, RED = 0xb3392b, BLUE = 0x3f86c0, HOT = 0xff6a2a, NAVY = 0x35506b, CHROME = 0xd4d8d9, GHOST = 0x7d97a3, IRON = 0x6f777a;
 const TAU = Math.PI * 2, P = (ax, c, x, r, t) => ax === 'x' ? [x, c[0] + Math.sin(t) * r, c[1] + Math.cos(t) * r] : ax === 'y' ? [c[0] + Math.cos(t) * r, x, c[1] - Math.sin(t) * r] : [c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r, x];
 // surface of revolution about x ('x': c = [y,z]), y (c = [x,z]) or z (c = [x,y]); prof = [[along, radius], ...]; t0..t1 leaves a cutaway
 export function lathe(m, ax, c, prof, { n = 28, t0 = 0, t1 = TAU, inside = false } = {}) { const full = t1 - t0 > TAU - 1e-6, k = Math.max(3, Math.round(n * (t1 - t0) / TAU)), rows = []; for (let i = 0; i < prof.length; i++) { const [x, r] = prof[i], row = Array.from({ length: k + 1 }, (_, j) => P(ax, c, x, r, lerp(t0, t1, j / k))); rows.push(row); }
-  for (let i = 0; i < rows.length - 1; i++) { const same = Math.hypot(prof[i][0] - prof[i + 1][0], prof[i][1] - prof[i + 1][1]) < 1e-6; if (same) continue; const up = prof[i + 1][0] >= prof[i][0]; m.grid([rows[i], rows[i + 1]], { closed: full, flip: (ax === 'x' || ax === 'y' ? true : false) !== inside }); } return m; }
+  for (let i = 0; i < rows.length - 1; i++) { const same = Math.hypot(prof[i][0] - prof[i + 1][0], prof[i][1] - prof[i + 1][1]) < 1e-6; if (same) continue; const up = prof[i + 1][0] >= prof[i][0]; m.grid([rows[i], rows[i + 1]], { closed: full, flip: (ax === 'x') !== inside }); } return m; }
 // thick tube with a window cut in it; the sawn faces are painted
 export function shell(m, ax, c, x0, x1, ri, ro, { t0 = 0, t1 = TAU, col = STEEL, inner = DARK, mat = G.metal, n = 32, cut = CUT } = {}) { m.style(col, mat); lathe(m, ax, c, [[x0, ro], [x1, ro]], { t0, t1, n }); m.style(inner, G.paint); lathe(m, ax, c, [[x0, ri], [x1, ri]], { t0, t1, n, inside: true }); m.style(col, mat); lathe(m, ax, c, [[x0, ri], [x0 + 1e-4, ro]], { t0, t1, n }); lathe(m, ax, c, [[x1, ri], [x1 + 1e-4, ro]], { t0, t1, n }); if (t1 - t0 < TAU - 1e-6) { m.style(cut, G.white); for (const t of [t0, t1]) { const q = [P(ax, c, x0, ri, t), P(ax, c, x1, ri, t), P(ax, c, x1, ro, t), P(ax, c, x0, ro, t)]; m.quad(...q); m.quad(q[3], q[2], q[1], q[0]); } } return m; }
 const bolts = (m, ax, c, x, r, n, s = .05, h = .06, t0 = 0, t1 = TAU) => { for (let i = 0; i < n; i++) { const t = lerp(t0, t1, (i + .5) / n), a = P(ax, c, x, r, t), b = P(ax, c, x + h, r, t); m.cyl(a, b, s, s, 6); } };
@@ -21,7 +22,6 @@ const wheelValve = (m, x, y, z, r = .28) => { m.style(RED, G.paint); const pts =
 const gauge = (m, x, y, z, r = .12) => { m.style(BRASS, G.brass).cyl([x, y, z], [x, y, z + .07], r, r, 18); m.style(0xf6f1e2, G.white).cyl([x, y, z + .07], [x, y, z + .075], r * .85, r * .85, 18); m.style(0x20242a, G.black).bar([x, y, z + .08], [x + r * .5, y + r * .45, z + .08], .018); };
 
 /* ---------------------------------------------------------------- catapult */
-export const CAT = { L: 26, y: -1.0, z: .62, ri: .267, ro: .345, brake: 27.6 };
 export function catapult() {
   const m = new Mesh(), { L, y, z: cz, ri, ro } = CAT, ghost = f => { m.style(GHOST, G.ghost); f(); };
   // 1: flight deck, solid on the far side of the slot, see-through on the near side
@@ -56,7 +56,6 @@ export function catapult() {
 }
 
 /* ---------------------------------------------------------------- arresting engine */
-export const GEAR = { half: 8.5, eng: -4.6, fix: -7.4, head: 6.2, stroke: 4.65, z: 0 };
 const sheave = (m, x, y, z, r, w, ax = 'z') => { m.style(IRON, G.metal); lathe(m, ax, ax === 'z' ? [x, y] : ax === 'y' ? [x, z] : [y, z], (o => [[o - w / 2, r * .25], [o - w / 2, r], [o - w * .3, r], [o, r * .9], [o + w * .3, r], [o + w / 2, r], [o + w / 2, r * .25]])(ax === 'z' ? z : ax === 'y' ? y : x), { n: 32 }); m.style(BRASS, G.brass); const c = ax === 'z' ? [[x, y, z - w * .62], [x, y, z + w * .62]] : ax === 'y' ? [[x, y - w * .62, z], [x, y + w * .62, z]] : [[x - w * .62, y, z], [x + w * .62, y, z]]; m.cyl(c[0], c[1], r * .26, r * .26, 16); };
 export function arresting() {
   const m = new Mesh(), { half, eng: E, fix, head } = GEAR;
@@ -91,7 +90,6 @@ export function arresting() {
 /* ---------------------------------------------------------------- propulsion plant */
 const gear = (m, x0, x1, y, z, r, teeth, col, web = true) => { const h = .09; m.style(col, G.metal); const n = teeth * 4, prof = i => r + ([0, 1, 1, 0][i % 4] ? h / 2 : -h / 2), rows = [x0, x1].map(x => Array.from({ length: n + 1 }, (_, i) => P('x', [y, z], x, prof(i), i / n * TAU))); m.grid(rows, { flat: true, flip: true }); for (const [k, x] of [[0, x0], [1, x1]]) { const inner = Array.from({ length: n + 1 }, (_, i) => P('x', [y, z], x, web ? r * .8 : .05, i / n * TAU)); m.grid([rows[k], inner], { flip: k === 0 ? false : true, flat: false }); } if (web) { m.style(col, G.paint); const xm = (x0 + x1) / 2; for (let i = 0; i < 8; i++) { const a = i * TAU / 8, p = P('x', [y, z], xm, r * .18, a), q = P('x', [y, z], xm, r * .82, a); m.bar(p, q, r * .11); } lathe(m, 'x', [y, z], [[x0, r * .8], [x1, r * .8]], { n: 40, inside: true }); lathe(m, 'x', [y, z], [[x0, 0], [x0, r * .22], [x1, r * .22], [x1, 0]], { n: 24 }); } };
 const rotor = (m, x0, x1, y, z, stages, r0, r1, col) => { m.style(CHROME, G.metal).cyl([x0 - .6, y, z], [x1 + .6, y, z], .13, .13, 18); for (let k = 0; k < stages; k++) { const f = k / (stages - 1), x = lerp(x0, x1, f), r = lerp(r0, r1, Math.pow(f, 1.25)), n = 26; m.style(STEEL, G.metal); lathe(m, 'x', [y, z], [[x - .05, .1], [x - .05, r * .52], [x + .05, r * .52], [x + .05, .1]], { n: 26 }); m.style(col, G.metal); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = a + .13, A = P('x', [y, z], x - .06, r * .5, a), B = P('x', [y, z], x + .06, r * .5, b), C = P('x', [y, z], x + .06, r, b + .05), D = P('x', [y, z], x - .06, r, a + .05); m.quad(A, B, C, D); m.quad(D, C, B, A); } } };
-export const PLANT = { floor: -4.6, rx: 13, sgx: 8.2, shaftY: -1.6 };
 export function plant() {
   const m = new Mesh(), F = PLANT.floor, rx = PLANT.rx, sg = PLANT.sgx, sy = PLANT.shaftY, o = { t0: -.12, t1: TAU * .74 };
   // 1: reactor vessel, with a quarter cut away

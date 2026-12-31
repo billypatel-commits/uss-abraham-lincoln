@@ -37,7 +37,7 @@ void main(){float am=aPos.w;float mt=floor(am/256.);vK=vec3((am-mt*256.)/255.,mt
   int id=int(vK.z);if(id>0&&id<18){vec4 q=uPart[id];float c=cos(q.w),s=sin(q.w);vec3 r=p-q.xyz;if(id<5)p.y+=q.w;else if(id<9){p=vec3(c*r.x-s*r.y,s*r.x+c*r.y,r.z)+q.xyz;n=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);}else if(id<12){p=vec3(c*r.x+s*r.z,r.y,-s*r.x+c*r.z)+q.xyz;n=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);}else if(id<16){p=vec3(r.x,c*r.y-s*r.z,s*r.y+c*r.z)+q.xyz;n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}}
   #endif
   #ifdef SPIN // rotors and propellers on aircraft: parts 1..4 spin about their stored axis
-  int id=int(vK.z);if(id>0&&id<9){vec4 q=uPart[id];float c=cos(q.w),s=sin(q.w);vec3 r=p-q.xyz;if(id<5){p=vec3(r.x,c*r.y-s*r.z,s*r.y+c*r.z)+q.xyz;n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}else{p=vec3(c*r.x+s*r.z,r.y,-s*r.x+c*r.z)+q.xyz;n=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);}}
+  int id=int(vK.z);if(id>0&&id<9){vec4 q=uPart[id];float c=cos(q.w),s=sin(q.w);vec3 r=p-q.xyz;if(id==4){p=vec3(c*r.x-s*r.y,s*r.x+c*r.y,r.z)+q.xyz;n=vec3(c*n.x-s*n.y,s*n.x+c*n.y,n.z);}else if(id<5){p=vec3(r.x,c*r.y-s*r.z,s*r.y+c*r.z)+q.xyz;n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}else{p=vec3(c*r.x+s*r.z,r.y,-s*r.x+c*r.z)+q.xyz;n=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);}}
   #endif
   #ifdef RIG // working models: one matrix per part
   {int rid=int(vK.z);if(rid<20){p=(uRig[rid]*vec4(p,1.)).xyz;n=normalize(mat3(uRig[rid])*n);}}

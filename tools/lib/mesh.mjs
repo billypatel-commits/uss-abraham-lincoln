@@ -118,6 +118,10 @@ export class Mesh {
     return this.grid(rows, { closed: true });
   }
   tube(pts, r, seg = 6) { for (let i = 0; i < pts.length - 1; i++) this.cyl(pts[i], pts[i + 1], r, r, seg, i === 0 || i === pts.length - 2); return this; }
+  sweep(pts, r, seg = 12) { // one continuous pipe through the points
+    const n = pts.length, sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], fine = [pts[0]]; for (let i = 1; i < n; i++) { const k = Math.max(1, Math.round(Math.hypot(...sb(pts[i], pts[i - 1])) / 1.6)); for (let j = 1; j <= k; j++) fine.push(pts[i - 1].map((v, q) => v + (pts[i][q] - v) * j / k)); }
+    let u = null; const rows = fine.map((p, i) => { const d = nm(sb(fine[Math.min(i + 1, fine.length - 1)], fine[Math.max(0, i - 1)])); if (u) { const k = u[0] * d[0] + u[1] * d[1] + u[2] * d[2]; u = nm(u.map((v, q) => v - d[q] * k)); } else u = nm(cr(d, Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0])); const v = cr(d, u); return Array.from({ length: seg + 1 }, (_, j) => { const t = j / seg * Math.PI * 2; return p.map((c, q) => c + (u[q] * Math.cos(t) + v[q] * Math.sin(t)) * r); }); }); this.grid(rows, { closed: true }); return this;
+  }
   bar(a, b, w = .08) { // cheap square bar for railings, lattice and antennas
     const d = norm(sub(b, a)), u = mul(norm(Math.abs(d[1]) < .9 ? cross(d, [0, 1, 0]) : cross(d, [1, 0, 0])), w / 2), v = mul(norm(cross(d, u)), w / 2);
     const c = [add(u, v), sub(v, u), mul(add(u, v), -1), sub(u, v)]; for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; this.quad(add(a, p), add(a, q), add(b, q), add(b, p)); } return this;

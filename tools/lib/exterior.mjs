@@ -12,7 +12,7 @@ const rect = (x0, x1, z0, z1, cf = 0, ca = 0) => { // plan polygon, optional cha
 };
 const between = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n)); };
 const uniq = a => [...new Set(a.map(v => +v.toFixed(3)))].sort((p, q) => p - q);
-export const OPEN = [{ a: 429, b: 504, side: 1, y0: 8.9, y1: 14.9 }, { a: 592, b: 656, side: 1, y0: 8.9, y1: 14.9 }, { a: 842, b: 908, side: 1, y0: 8.9, y1: 14.9 }, { a: 874, b: 941, side: -1, y0: 8.9, y1: 14.9 }];
+import { OPEN } from './exterior-dims.mjs'; export { OPEN };
 
 export const LAMPS = [];
 function hull(m) {
