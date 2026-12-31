@@ -1,0 +1,28 @@
+// Turns scroll position into camera and scene state by easing between keyframes attached to page sections.
+import * as THREE from 'three';
+const lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp, smooth = t => t * t * (3 - 2 * t), RAD = Math.PI / 180;
+export const BASE = { at: [0, 14, 0], r: 330, az: 60, el: 6, fov: 34, shift: [0, 0], ms: [0, .16], mr: 1, sky: 'dusk', yaw: 4.4, exp: 1, warm: 0, vig: 1, cut: -46, build: 0, dock: 0, water: 0, flat: 0, sea: .7, speed: 14, wake: 1, fleet: 1, scale: 0, rpm: 80, drift: 1 };
+const NUM = ['fov', 'exp', 'warm', 'vig', 'cut', 'build', 'water', 'flat', 'sea', 'speed', 'wake', 'rpm', 'drift', 'mr'], STEP = ['dock', 'fleet', 'scale'];
+const v = (a, b, t) => a.map((x, i) => lerp(x, b[i], t)), ang = (a, b, t) => { let d = ((b - a + 540) % 360) - 180; return a + d * t; };
+export class Director {
+  constructor(world, keys) { this.w = world; this.raw = keys; this.layout(); this.p = 0; this.goal = 0; this.par = { x: 0, y: 0, tx: 0, ty: 0 }; this.drag = { az: 0, el: 0 }; this.over = null; this.ow = 0; this.jump = 0; this.S = { cam: new THREE.Vector3() }; this.t = 0; this.free = null; this.still = false; }
+  layout() { const port = innerWidth / innerHeight < 1; this.keys = this.raw.map(k => ({ ...BASE, ...k, ...(port ? k.port : null) })); }
+  // blend two keyframes; hold for a while around each, then travel
+  mix(a, b, t, linear) {
+    const o = {}, e = smooth(clamp((t - .12) / .76, 0, 1)); for (const k of NUM) o[k] = lerp(a[k], b[k], e); if (linear || a.dock && b.dock) o.build = lerp(a.build, b.build, t); if (a.dock && b.dock) o.water = lerp(a.water, b.water, t); for (const k of STEP) o[k] = (t < .5 ? a : b)[k]; o.at = v(a.at, b.at, e); o.r = Math.exp(lerp(Math.log(a.r), Math.log(b.r), e)); o.az = ang(a.az, b.az, e); o.el = lerp(a.el, b.el, e); o.shift = v(a.shift, b.shift, e); o.ms = v(a.ms, b.ms, e); o.skyA = a.sky; o.skyB = b.sky; o.yawA = a.yaw; o.yawB = b.yaw; o.skyMix = a.sky === b.sky && a.yaw === b.yaw ? 0 : e;
+    const hard = a.dock !== b.dock || a.hard || b.hardIn; o.fade = hard ? smooth(clamp(1.25 - Math.abs(t - .5) / .2, 0, 1)) : 0; if (hard) { const s = t < .5 ? a : b; Object.assign(o, { at: s.at, r: s.r * (t < .5 ? 1 - t * .08 : 1.04 - (t - .5) * .08), az: s.az + (t < .5 ? t : t - 1) * 5, el: s.el, fov: s.fov, shift: s.shift, ms: s.ms, skyMix: t < .5 ? 0 : 1, exp: s.exp, warm: s.warm, cut: s.cut, water: s.water, flat: s.flat, sea: s.sea, speed: s.speed, wake: s.wake, build: s.build, mr: s.mr }); } return o;
+  }
+  seek(p, instant) { this.goal = clamp(p, 0, this.keys.length - 1); if (instant) this.p = this.goal; }
+  update(dt) {
+    this.t += dt; const far = Math.abs(this.goal - this.p); if (far > 1.7 && !this.jumping) this.jumping = 1; if (this.jumping) { this.jump = Math.min(1, this.jump + dt * 3.4); if (this.jump >= 1) { this.p = this.goal; this.jumping = 0; } } else { this.jump = Math.max(0, this.jump - dt * 2); this.p += (this.goal - this.p) * (1 - Math.exp(-dt * 5.5)); }
+    const i = Math.min(Math.floor(this.p), this.keys.length - 2), S = this.mix(this.keys[i], this.keys[i + 1], this.p - i); S.fade = Math.max(S.fade, smooth(this.jump));
+    const P = this.par; P.x += (P.tx - P.x) * Math.min(1, dt * 2.5); P.y += (P.ty - P.y) * Math.min(1, dt * 2.5);
+    this.ow = clamp(this.ow + (this.over ? dt : -dt) * .85, 0, 1); if (this.over) this.last = this.over; if (this.ow > 0 && this.last) { const o = this.last, e = smooth(this.ow), f = this.from ||= {}; const cur = this.oc; const tgt = { at: o.at, r: o.r, az: o.az, el: o.el ?? 4, fov: o.fov ?? S.fov, shift: o.shift ?? S.shift, ms: o.ms ?? S.ms }; if (!cur || this.ow < .02) this.oc = { ...tgt }; else { const k = 1 - Math.exp(-dt * 3.2); cur.at = v(cur.at, tgt.at, k); cur.r = lerp(cur.r, tgt.r, k); cur.az = ang(cur.az, tgt.az, k); cur.el = lerp(cur.el, tgt.el, k); cur.fov = lerp(cur.fov, tgt.fov, k); cur.shift = v(cur.shift, tgt.shift, k); cur.ms = v(cur.ms, tgt.ms, k); } const c = this.oc; S.at = v(S.at, c.at, e); S.r = lerp(S.r, c.r, e); S.az = ang(S.az, c.az, e); S.el = lerp(S.el, c.el, e); S.fov = lerp(S.fov, c.fov, e); S.shift = v(S.shift, c.shift, e); S.ms = v(S.ms, c.ms, e); }
+    if (this.free) this.free(S, dt); this.place(S); this.w.apply(S, dt); this.S = S; return S;
+  }
+  place(S) {
+    const c = this.w.stage.cam, W = innerWidth, H = innerHeight, asp = W / H, port = asp < 1, m = this.still || this.free ? 0 : 1, idle = Math.sin(this.t * .11) * 1.3 * S.drift * m; let r = S.r, fov = S.fov; if (!this.free) { const need = 1.6 / asp; if (need > 1) { const f = Math.min(need, 3.2); fov = 2 * Math.atan(Math.tan(fov * RAD / 2) * Math.pow(f, .55)) / RAD; r *= Math.pow(f, .33) * S.mr; } }
+    const az = (S.az + idle + (this.par.x * 2.2 + this.drag.az) * m) * RAD, el = clamp(S.el + (this.par.y * 1.1 + this.drag.el) * m, -60, 88) * RAD; S.cam = new THREE.Vector3(S.at[0] + r * Math.cos(el) * Math.cos(az), S.at[1] + r * Math.sin(el), S.at[2] + r * Math.cos(el) * Math.sin(az)); if (S.at[1] > 0 && S.dock < .5 && !S.under) S.cam.y = Math.max(S.cam.y, 3.2); c.position.copy(S.cam); c.up.set(0, 1, 0); c.lookAt(...S.at); c.near = r < 60 ? .5 : 1.5; c.fov = fov; const sh = port ? S.ms : S.shift; if (Math.abs(sh[0]) + Math.abs(sh[1]) > 1e-4 && !this.free) c.setViewOffset(W, H, -sh[0] * W, sh[1] * H, W, H); else c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld();
+  }
+  project(p, out = {}) { const q = this._v ||= new THREE.Vector3(); q.set(...p).project(this.w.stage.cam); out.x = (q.x * .5 + .5) * innerWidth; out.y = (.5 - q.y * .5) * innerHeight; out.on = q.z < 1 && q.z > -1; return out; }
+}

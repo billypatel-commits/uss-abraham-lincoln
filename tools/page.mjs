@@ -1,0 +1,9 @@
+// Real-page screenshots: node tools/page.mjs <outPrefix> <WxH> key[:frac[:wait[:js]]] ...
+// Scrolls to a section, lets it settle, captures. One browser per worker: hidden tabs do not animate.
+import puppeteer from 'puppeteer-core'; const [, , out, size, ...keys] = process.argv, [w, h] = size.split('x').map(Number), url = process.env.URL || 'http://localhost:5199/', mobile = w < 700;
+const N = Math.min(+process.env.N || 3, keys.length); let k = 0, bad = 0;
+await Promise.all(Array.from({ length: N }, async () => {
+  const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'] });
+  try { const p = await b.newPage(); await p.setViewport({ width: w, height: h, deviceScaleFactor: +process.env.DPR || 1, isMobile: mobile, hasTouch: mobile }); p.on('console', m => { if (['error', 'warn', 'warning'].includes(m.type())) console.log(m.type(), m.text().slice(0, 260)); }); p.on('pageerror', e => console.log('PAGEERR', e.message, (e.stack || '').split('\n')[1])); await p.goto(url + '?tier=' + (process.env.TIER || (mobile ? 'mid' : 'high')), { waitUntil: 'domcontentloaded' }); await p.waitForFunction('window.__ready', { timeout: 20000, polling: 200 });
+    while (k < keys.length) { const i = k++, [key, f = '.5', wait = '3000', ...js] = keys[i].split(':'); await p.evaluate((key, f) => { const e = document.querySelector(`[data-key="${key}"]`) || document.getElementById(key), r = e.getBoundingClientRect(), H = innerHeight; scrollTo(0, scrollY + r.top + (r.height - H) * f); }, key, +f); await new Promise(r => setTimeout(r, +wait)); if (js.length) { await p.evaluate(js.join(':')); await new Promise(r => setTimeout(r, 2400)); } await p.screenshot({ path: `${out}-${i}.png` }); } } catch (e) { bad++; console.log('WORKER FAILED', e.message); } finally { await b.close(); }
+})); process.exit(bad ? 1 : 0);

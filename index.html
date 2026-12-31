@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>USS Abraham Lincoln (CVN-72): an interactive exhibit</title>
+<meta name="description" content="Walk through a 3D model of the aircraft carrier USS Abraham Lincoln: how she was built, what is inside, how she launches aircraft, and where she has been since 1989.">
+<meta name="theme-color" content="#14101c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="USS Abraham Lincoln (CVN-72): an interactive exhibit">
+<meta property="og:description" content="Build her, cut her open, launch a jet from her deck, and follow 37 years of voyages in real-time 3D.">
+<meta property="og:image" content="https://billypatel-commits.github.io/uss-abraham-lincoln/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/routed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<a class="skip" href="#story">Skip to the exhibit</a>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="scrim" aria-hidden="true"></div>
+<canvas id="ink" aria-hidden="true"></canvas>
+<div id="spots"></div>
+
+<div id="loader" role="status" aria-live="polite">
+  <svg viewBox="0 0 340 78" aria-hidden="true"><use href="#ship"/><g id="loadfill"><use href="#ship"/></g></svg>
+  <p><span id="loadtext">Bringing the ship in</span></p>
+</div>
+
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <path id="ship" d="M1 43.5 5 53l1 10h310l18-19.5-1-1.2H126l1-3-1-9 1.500-1V17l-9-1-2-3h-5l-.6-7h-1.800l-.4-6h-1.600l-.4 6h-1.800l-.6 8-10 1.500-2 4-1 5 2 2v14h-5l-.5-19 1.500-6h-5l1.500 6-.5 19z"/>
+  <clipPath id="shipclip"><rect id="cliprect" x="0" y="-5" width="0" height="90"/></clipPath>
+</defs></svg>
+
+<header id="bar">
+  <a class="name" href="#top">USS Abraham Lincoln</a>
+  <nav id="chapters" aria-label="Chapters">
+    <button id="menu" type="button" aria-expanded="false" aria-controls="toc"><svg viewBox="0 -2 336 68" aria-hidden="true"><use href="#ship"/><g clip-path="url(#shipclip)"><use class="fill" href="#ship"/></g></svg><span id="where">Chapters</span></button>
+    <ol id="toc">
+      <li><a href="#scale">Scale</a></li><li><a href="#built">Construction</a></li><li><a href="#inside-start">Inside</a></li><li><a href="#power">Power</a></li><li><a href="#flight-deck">Flight deck</a></li><li><a href="#air-wing">Air wing</a></li><li><a href="#aboard">Life aboard</a></li><li><a href="#voyages">Voyages</a></li><li><a href="#days">321 days</a></li><li><a href="#today">Today</a></li><li><a href="#sources">Sources</a></li>
+    </ol>
+  </nav>
+  <button id="sound" type="button" aria-pressed="false">Sound off</button>
+  <button id="explore" class="go" type="button">Explore the ship</button>
+</header>
+
+<main id="story">
+<section id="top" class="beat hero" data-key="hero">
+  <div class="copy">
+    <h1><span>USS</span> Abraham Lincoln</h1>
+    <p class="lead">A nuclear-powered aircraft carrier, 1,092 feet long, with room for about 5,000 people and an airfield on the roof.</p>
+    <p class="note">She is in Bremerton, Washington, for maintenance after 321 days deployed. Here you can take her apart. Scroll to begin.</p>
+  </div>
+</section>
+
+<section class="beat" data-key="intro">
+  <div class="copy">
+    <h2>The light comes from the hangar</h2>
+    <p>At dusk the openings in her side glow orange. Behind them is a single room about two thirds the length of the ship, where crews repair jets on a floor that never quite holds still.</p>
+    <p>Above it is the flight deck. Below it are the kitchens, bunks, magazines and two nuclear reactors. This exhibit works through all of it, from the first steel on the dock floor to her return this autumn.</p>
+    <figure class="ph"><img src="./img/dusk-2011.webp" width="1200" height="746" loading="lazy" alt="The real ship at dusk in 2011, orange light pouring from the hangar openings onto the water"><figcaption>The real ship in the Arabian Sea, 27 January 2011. U.S. Navy photo by Capt. Lee Apsley.</figcaption></figure>
+  </div>
+</section>
+
+<section id="scale" class="beat tall" data-key="scale" data-chapter="Scale">
+  <div class="copy wide center">
+    <h2>Three football fields and change</h2>
+    <p>Stood on end she would be taller than the Eiffel Tower. Her flight deck covers four and a half acres, and at full load she displaces roughly 100,000 tons.</p>
+  </div>
+</section>
+
+<section class="beat" data-key="compare">
+  <div class="copy">
+    <h2>Put something next to her</h2>
+    <p>Every model here is drawn to the same scale as the ship.</p>
+    <div class="choices" id="compare" role="radiogroup" aria-label="Compare with">
+      <button type="button" role="radio" data-id="memorial" aria-checked="true">Lincoln Memorial</button><button type="button" role="radio" data-id="field" aria-checked="false">Football field</button><button type="button" role="radio" data-id="jumbo" aria-checked="false">Boeing 747</button><button type="button" role="radio" data-id="titanic" aria-checked="false">Titanic</button><button type="button" role="radio" data-id="monitor" aria-checked="false">USS Monitor</button>
+    </div>
+    <p id="compare-text" class="readout" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="built" class="beat flow" data-key="keel" data-hold="0" data-chapter="Construction">
+  <div class="copy">
+    <h2>She starts as a plate on wooden blocks</h2>
+    <p>Congress paid for the ship in a contract signed on 27 December 1982. The keel was laid at Newport News, Virginia, on 3 November 1984, in a dry dock that now runs 2,173 feet, long enough to build two carriers at once.</p>
+    <p>Keep scrolling. You are running the crane.</p>
+  </div>
+</section>
+<section class="beat flow" data-key="blocks" data-hold="0">
+  <div class="copy">
+    <h2>Then she goes up in blocks</h2>
+    <p>Older carriers were built plate by plate from the bottom. Lincoln was among the first assembled the modern way: whole sections, already fitted with pipe, cable and ladders, are welded under cover and then lifted into the dock.</p>
+    <p>The yard's gantry crane spans 540 feet and was built to lift 900 tons. About 60,000 tons of structural steel went into the ship, along with more than 900 miles of cable.</p>
+    <p class="small">The order of blocks shown here is simplified.</p>
+  </div>
+</section>
+<section class="beat flow" data-key="island" data-hold="0">
+  <div class="copy">
+    <h2>The island goes on last</h2>
+    <p>The tower holds the bridge, the flight-deck control room and most of the radars. It sits well over to starboard because everything else on the roof is runway. Every radar you see turning here turns on the real ship.</p>
+  </div>
+</section>
+<section class="beat flow" data-key="float" data-hold="0">
+  <div class="copy">
+    <h2>Nobody slides a carrier down a ramp</h2>
+    <p>The dock is flooded and she floats off her blocks. JoAnn K. Webb, her sponsor, christened her on 13 February 1988. The Navy commissioned her on 11 November 1989, Veterans Day.</p>
+    <p>What she cost depends on what you count. Published figures run from $2.24 billion to more than $3 billion in the money of the day.</p>
+    <dl class="dates"><div><dt>Contract</dt><dd>27 Dec 1982</dd></div><div><dt>Keel laid</dt><dd>3 Nov 1984</dd></div><div><dt>Launched</dt><dd>13 Feb 1988</dd></div><div><dt>Commissioned</dt><dd>11 Nov 1989</dd></div></dl>
+  </div>
+</section>
+
+<section id="inside-start" class="beat" data-key="cut" data-chapter="Inside">
+  <div class="copy">
+    <h2>Now take off her port side</h2>
+    <p>Warship plans are not public, so the rooms you are about to see are an illustration. The big spaces, such as the hangar, reactors, magazines and mess decks, sit about where published descriptions put them. The furniture is ours.</p>
+  </div>
+</section>
+<section id="inside" class="beat pinned" data-key="inside">
+  <div class="dock-panel">
+    <div class="rooms">
+      <h2>What fills a hull this size</h2>
+      <p id="room-text" aria-live="polite">Pick a place to go there, or a use to light up every room of that kind.</p>
+    </div>
+    <div class="rail" id="places" role="group" aria-label="Go to a place"></div>
+    <div class="rail uses" id="uses" role="group" aria-label="Highlight rooms by use"></div>
+  </div>
+</section>
+
+<section id="power" class="beat" data-key="reactor" data-chapter="Power">
+  <div class="copy">
+    <h2>Two reactors boil water</h2>
+    <p>That is all they do. Each A4W reactor heats water under pressure (red). That water passes through steam generators and boils a second, separate loop. The steam (amber) spins the turbines, gears slow the spin down, and four shafts carry it aft.</p>
+    <p>The same steam makes electricity, distills seawater and fires the catapults. The Navy puts the plant at about 260,000 shaft horsepower, and it runs 20 to 25 years between refuelings.</p>
+  </div>
+</section>
+<section class="beat" data-key="props">
+  <div class="copy">
+    <h2>Ring for more speed</h2>
+    <p>Turn the engine-order telegraph. Four bronze propellers, each with five blades and weighing around 33 tons, answer it. Behind the inner pair hang two rudders, each about the size of a two-story house front.</p>
+    <div id="telegraph"></div>
+    <p class="small">The Navy gives her top speed only as more than 30 knots. The power figures below the dial come from the rule of thumb that power rises with the cube of speed.</p>
+  </div>
+</section>
+
+<section id="flight-deck" class="beat" data-key="deck" data-chapter="Flight deck">
+  <div class="copy">
+    <h2>Read the deck by its shirts</h2>
+    <p>Jet noise makes speech useless up here, so your job is the color you wear. Choose one to find those people on the deck.</p>
+    <div id="jerseys" role="radiogroup" aria-label="Jersey colors"></div>
+    <p id="jersey-text" class="readout" aria-live="polite"></p>
+  </div>
+</section>
+<section class="beat" data-key="shot">
+  <div class="copy">
+    <h2>Zero to 165 in about 310 feet</h2>
+    <p>A steam piston under the deck grabs the nose wheel and throws the jet off the bow. A 60,000-pound aircraft is flying roughly two seconds later.</p>
+    <div class="hud" id="hud-shot"><div><b data-f="mph">0</b><span>mph</span></div><div><b data-f="g">0.0</b><span>g</span></div><div><b data-f="ft">0</b><span>feet</span></div></div>
+    <button class="go" type="button" id="launch">Launch</button>
+    <p class="small">This run is simulated at constant acceleration from the published stroke and end speed, which works out to 2.6 seconds.</p>
+  </div>
+</section>
+<section class="beat" data-key="trap">
+  <div class="copy">
+    <h2>Then someone has to land</h2>
+    <p>The landing strip is angled about nine degrees to port, so a pilot who misses every wire can fly off and try again. Four steel cables lie across it, roughly 40 feet apart. The hook catches one, and hydraulic engines below pay it out for about 340 feet until the jet stops.</p>
+    <p>Pilots push the throttles to full power as they touch down, in case the hook misses.</p>
+    <div class="hud" id="hud-trap"><div><b data-f="mph">0</b><span>mph</span></div><div><b data-f="g">0.0</b><span>g</span></div><div><b data-f="ft">0</b><span>feet</span></div></div>
+    <button class="go" type="button" id="recover">Recover a jet</button>
+  </div>
+</section>
+
+<section id="air-wing" class="beat" data-key="wing" data-chapter="Air wing">
+  <div class="copy">
+    <h2>Carrier Air Wing Nine</h2>
+    <p>The aircraft do not belong to the ship. Squadrons fly aboard for each deployment and leave at the end. These flew from Lincoln in 2025 and 2026.</p>
+    <div class="choices" id="jets" role="radiogroup" aria-label="Aircraft"></div>
+    <div id="jet-text" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="aboard" class="beat" data-key="crew" data-chapter="Life aboard">
+  <div class="copy">
+    <h2>Five thousand people live under a runway</h2>
+    <p>About 3,000 sailors run the ship, and up to 2,000 more come with the air wing. Most sleep in bunks stacked three high, dozens to a compartment, with the catapults going off overhead.</p>
+    <ul class="facts"><li><b>18,150</b> meals served on a full day</li><li><b>400,000</b> gallons of fresh water made from the sea each day</li><li><b>2,000</b> telephones and about 30,000 light fittings</li></ul>
+    <figure class="ph"><img src="./img/rails-2002.webp" width="1200" height="860" loading="lazy" alt="The ship passing the white USS Arizona Memorial in Pearl Harbor, with sailors lining her deck"><figcaption>Sailors man the rails as Lincoln passes the USS Arizona Memorial, Pearl Harbor, 1 August 2002. U.S. Navy photo by Kittie VandenBosch.</figcaption></figure>
+  </div>
+</section>
+
+<section id="voyages" class="chart" data-chapter="Voyages">
+  <div class="chart-head"><h2>Thirty-seven years at sea</h2><p>Scroll to follow her. The tracks join known ports and operating areas; they are sketches, not logs.</p></div>
+  <div class="atlas"><div class="globe"><canvas id="globe" aria-hidden="true"></canvas><p id="globe-cap" aria-hidden="true">Tracks are schematic. Drag to turn.</p></div><ol id="legs"></ol></div>
+</section>
+
+<section id="days" class="chart days" data-chapter="321 days">
+  <div class="chart-head"><h2>321 days</h2><p>She left San Diego on 21 November 2025 and came back on 8 October 2026. Each square is one day. Move across them, or pick a moment below.</p></div>
+  <div id="daygrid"></div>
+  <div class="daynote" id="daynote" aria-live="polite"></div>
+  <div class="dayfacts">
+    <div><h3>What the Navy counts</h3><p>More than 93,000 nautical miles, 13,000 sorties, 72 resupplies at sea and 20.5 million gallons of aviation fuel. Nearly 4,000 of the sorties were combat flights during 40 days of major operations against Iran, which began on 28 February. Iran said several times that it had hit the ship. The Pentagon denied it, and she came home undamaged.</p></div>
+    <div><h3>What it took</h3><p>She went more than 200 days between port calls. The Navy says 208, counting a stop in Oman in July. <a href="https://news.usni.org/2026/09/02/uss-abraham-lincoln-arrives-in-thailand-for-first-port-call-in-265-days">USNI News</a> counts 265, from Guam on 11 December to Thailand on 2 September. Either would pass the earlier modern record of 206. Families, members of Congress and reporters described strain on mental health, supplies and plumbing. The Navy disputed parts of those accounts.</p></div>
+    <div><h3>Where it ranks</h3><p>USNI News calls it the fourth-longest carrier deployment since 1964. Counting both the first and last day gives 322, which is why some reports differ by one.</p></div>
+  </div>
+</section>
+
+<section id="today" class="beat" data-key="today" data-chapter="Today">
+  <div class="copy wide center low">
+    <h2>Shall not perish</h2>
+    <p>That is her motto, from the last line of the Gettysburg Address. She reached Bremerton on 12 December 2026 and will spend more than a year at Puget Sound Naval Shipyard while workers renew her deck, catapults, arresting gear, radars and living spaces. She is 37. The Navy built her to last about 50.</p>
+    <button class="go" type="button" id="explore2">Explore the ship yourself</button>
+  </div>
+</section>
+
+<section id="sources" class="chart sources" data-chapter="Sources"></section>
+</main>
+
+<div id="free" hidden>
+  <p class="hint" id="freehint">Drag to turn. Scroll or pinch to move closer.</p>
+  <button type="button" id="leave">Back to the exhibit</button>
+  <div class="tools">
+    <div class="rail" id="views" role="group" aria-label="Views"></div>
+    <div class="row"><div class="seg" id="skies" role="radiogroup" aria-label="Time of day"></div>
+    <label class="slide">Cut away<input id="cut" type="range" min="0" max="100" value="0"></label>
+    <button type="button" id="freelaunch">Launch a jet</button><button type="button" id="lifts" aria-pressed="false">Lower the elevators</button></div>
+  </div>
+</div>
+<noscript><p class="nojs">The 3D ship needs JavaScript. The text of the exhibit is all on this page.</p></noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
