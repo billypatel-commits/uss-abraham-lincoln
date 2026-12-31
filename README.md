@@ -14,7 +14,22 @@ An interactive exhibit about the aircraft carrier USS Abraham Lincoln: how she w
 - Six aircraft from Carrier Air Wing Nine and a guide to the flight deck's colored jerseys
 - A chart-style globe tracing her travels from 1990 to December 2026
 - A day-by-day record of the 321-day deployment of 2025–26
-- Free exploration with five skies, a cutaway slider, launches and moving elevators
+
+### The atlas
+
+**Explore the ship** opens nine full-screen models. Point at any part for its name, press `/` to search, and link straight to a model with `#atlas/<name>`.
+
+| Model | What you can do |
+| --- | --- |
+| Whole ship (`ship`) | Name 32 parts, launch jets, run the elevators, change the time of day |
+| Inside (`inside`) | Visit every kind of room, light up rooms by use, slide the cut |
+| Pull apart (`apart`) | Lift the four layers of the ship and spread her blocks |
+| Catapult (`catapult`) | Set the weight and steam, fire it, and see what a weak shot does |
+| Arresting gear (`gear`) | Land a jet with the valve set right or wrong |
+| Power plant (`plant`) | Ring for speed, or drop the control rods |
+| Aircraft (`jets`) | Fold wings, drop hooks and light burners on six types |
+| Land a jet (`land`) | Fly the approach and get graded |
+| Walk the deck (`walk`) | Go anywhere on the flight deck, or ride an elevator to the hangar |
 
 ## How it works
 
@@ -23,7 +38,8 @@ There are no downloaded 3D models. The ship, dock, aircraft and interior are wri
 | Folder | Contents |
 | --- | --- |
 | `src/scene` | Renderer, ocean, materials, flight operations, camera |
-| `src/ui` | Globe, day grid, telegraph, drawing labels, sound, free exploration |
+| `src/ui` | Globe, day grid, telegraph, drawing labels, sound |
+| `src/atlas` | The nine full-screen models and the shell around them |
 | `src/content.js`, `index.html` | The writing |
 | `tools` | Model, sky, deck and coastline builders |
 | `public` | Built assets |
@@ -39,7 +55,7 @@ It needs WebGL 2. Without it, the text, globe, day grid and photographs still wo
 
 ## Accuracy
 
-The exterior follows published dimensions and Navy photographs, with small details approximated. **The interior is an illustration, not a plan.** Voyage tracks are schematic. Where published figures disagree, the text gives the range or says so. Sources are listed on the page.
+The exterior follows published dimensions and Navy photographs, with small details approximated. **The interior is an illustration, not a plan,** and the power plant is a textbook pressurized-water design, because the real layouts are not public. The catapult and arresting gear use dimensions from Navy training manuals; each model ends with a note on what is published and what is estimated. Voyage tracks are schematic. Where published figures disagree, the text gives the range or says so. Sources are listed on the page.
 
 This is an independent project, not affiliated with or endorsed by the U.S. Navy or the Department of Defense.
 

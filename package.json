@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "models": "node tools/build-ship.mjs all && node tools/build-aircraft.mjs && node tools/build-setpieces.mjs"
+    "models": "node tools/build-ship.mjs all && node tools/build-aircraft.mjs && node tools/build-setpieces.mjs && node tools/build-machines.mjs"
   },
   "keywords": [],
   "author": "",
