@@ -11,13 +11,13 @@ export class World {
   }
   laneAt(s) { return LA.z(s); }
   // dim everyone on deck except one jersey colour
-  jersey(j) { const im = this.fleet.people; if (!im) return; const c = new THREE.Color(), J = JERSEY; this.crew.forEach((p, i) => { c.setHex(J[p[3]], THREE.NoColorSpace); if (j && p[3] !== j) c.setRGB(.17, .17, .18); im.setColorAt(i, c); const k = j && p[3] === j ? 1.35 : 1; im.setMatrixAt(i, this.fleet.matrix(p[0], p[1], p[2]).scale(new THREE.Vector3(k, k, k))); }); im.instanceColor.needsUpdate = true; im.instanceMatrix.needsUpdate = true; }
+  jersey(j) { const F = this.fleet; if (!F.people || this.jNow === (j || null)) return; this.jNow = j || null; const c = new THREE.Color(), J = JERSEY; this.crew.forEach((p, i) => { const [im, k] = F.slot[i]; c.setHex(J[p[3]], THREE.NoColorSpace); if (j && p[3] !== j) c.setRGB(.17, .17, .18); im.setColorAt(k, c); const z = j && p[3] === j ? 1.35 : 1; im.setMatrixAt(k, F.matrix(p[0], p[1], p[2]).scale(new THREE.Vector3(z, z, z))); }); for (const im of F.people) { im.instanceColor.needsUpdate = true; im.instanceMatrix.needsUpdate = true; } }
   gallery(n) { if (n && !this.fleet.geo[n]) return; if (!n) { if (this.show) this.show.visible = false; return; } this.showAll ||= {}; if (!this.showAll[n]) { const m = this.fleet.single(n); this.stage.solids.add(m); this.showAll[n] = m; } if (this.show) this.show.visible = false; this.show = this.showAll[n]; this.show.position.set(86, Y.deck + .05, -2); this.show.rotation.y = .3; this.show.visible = true; }
   saveLamps() { this.lampSea = U.uLampPos.value.map((p, i) => [p.clone(), U.uLampCol.value[i].clone()]); }
   once(k, f) { return this.wait[k] ||= f().catch(e => { delete this.wait[k]; throw e; }); }
   add(g, opt, parent = this.stage.solids) { const m = new THREE.Mesh(g, solid(g, opt)); m.frustumCulled = false; parent.add(m); return m; }
   async core(on, sky = 'dusk') { // what the opening shot needs
-    const parts = ['ship', 'hangar'].map(n => loadMesh(`${B}models/${n}.bin`, on)); await Promise.all([this.stage.loadSky(sky), this.stage.loadDeck(), this.fleet.load([...Object.keys(PARK), 'sailor'], on), Promise.all(parts).then(([s, h]) => { this.ship = this.add(s, { build: true, parts: true, hull: true }); this.hangar = this.add(h, { sodium: 1 }); })]);
+    const parts = ['ship', 'hangar'].map(n => loadMesh(`${B}models/${n}.bin`, on)); await Promise.all([this.stage.loadSky(sky), this.stage.loadDeck(), this.fleet.load([...Object.keys(PARK), 'sailor', 'sailor1', 'sailor2'], on), Promise.all(parts).then(([s, h]) => { this.ship = this.add(s, { build: true, parts: true, hull: true }); this.hangar = this.add(h, { sodium: 1 }); })]);
     this.fleet.build(this.fleet.deck, PARK); this.crew = deckCrew(); this.fleet.crew(this.crew); this.fleet.build(this.fleet.hangar, HANGAR, Y.hangar + .02, { indoor: true, sodium: 1 }); this.ready = true;
   }
   sky(n) { return this.once('sky-' + n, () => this.stage.loadSky(n)); }

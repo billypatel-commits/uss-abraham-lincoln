@@ -16,7 +16,11 @@ export function slices(g, n = 14) {
   const list = []; for (let b = 0; b < n; b++) { const c = (cnt[b + 1] - cnt[b]) * 3; if (!c) continue; const s = new THREE.BufferGeometry(), a = [65535, 65535, 65535], z = [0, 0, 0]; for (const k of ['aPos', 'aNor', 'aCol']) s.setAttribute(k, g.attributes[k]); const ix = out.subarray(cnt[b] * 3, cnt[b] * 3 + c); for (let i = 0; i < c; i++) for (let k = 0; k < 3; k++) { const v = P[ix[i] * 4 + k]; if (v < a[k]) a[k] = v; if (v > z[k]) z[k] = v; } s.setIndex(new THREE.BufferAttribute(ix.slice(), 1)); const c0 = a.map((v, k) => min[k] + (v + z[k]) / 2 * scale), r = Math.hypot(...a.map((v, k) => (z[k] - v) / 2 * scale)); s.boundingSphere = new THREE.Sphere(new THREE.Vector3(...c0), r); s.userData = g.userData; list.push(s); } return list;
 }
 const VERT = /* glsl */`
-attribute vec4 aPos,aNor,aCol;uniform vec3 uMin;uniform float uScale;uniform vec4 uPart[18];uniform float uBuild,uFold;
+attribute vec4 aPos,aNor,aCol;uniform vec3 uMin;uniform float uScale;uniform vec4 uPart[18];uniform float uBuild;
+#ifdef LIV
+uniform vec3 uFoldP;uniform float uWing;varying vec3 vP,vL;
+#endif
+
 varying vec3 vW,vN,vC,vO;varying vec3 vK; // vK: ao, material, part
 #ifdef BUILD
 varying float vHeat;
@@ -28,6 +32,18 @@ void main(){float am=aPos.w;float mt=floor(am/256.);vK=vec3((am-mt*256.)/255.,mt
   #endif
   #ifdef SPIN // rotors and propellers on aircraft: parts 1..4 spin about their stored axis
   int id=int(vK.z);if(id>0&&id<9){vec4 q=uPart[id];float c=cos(q.w),s=sin(q.w);vec3 r=p-q.xyz;if(id<5){p=vec3(r.x,c*r.y-s*r.z,s*r.y+c*r.z)+q.xyz;n=vec3(n.x,c*n.y-s*n.z,s*n.y+c*n.z);}else{p=vec3(c*r.x+s*r.z,r.y,-s*r.x+c*r.z)+q.xyz;n=vec3(c*n.x+s*n.z,n.y,-s*n.x+c*n.z);}}
+  #endif
+  #ifdef LIV // folding wing panels; markings always follow the unfolded shape
+  vP=p;vL=n;int fid=int(vK.z);if(fid==20||fid==23){float sd=p.z<0.?-1.:1.;vec2 r=vec2(p.y-uFoldP.x,p.z*sd-uFoldP.y),m2=vec2(n.y,n.z*sd);
+    #ifdef FOLDED
+    float a=uFoldP.z,c=cos(a),s=sin(a);vP.y=uFoldP.x+r.x*c-r.y*s;vP.z=sd*(uFoldP.y+r.x*s+r.y*c);vL.y=m2.x*c-m2.y*s;vL.z=sd*(m2.x*s+m2.y*c);
+    #else
+    float a=uFoldP.z*uWing,c=cos(a),s=sin(a);p.y=uFoldP.x+r.x*c+r.y*s;p.z=sd*(uFoldP.y+r.y*c-r.x*s);n.y=m2.x*c+m2.y*s;n.z=sd*(m2.y*c-m2.x*s);
+    #endif
+  }
+  #endif
+  #ifdef CREW // signalling arms
+  if(int(vK.z)==8){float ph=instanceMatrix[3].x*3.1+instanceMatrix[3].z*1.7,q=sin(uTime*3.2+ph)*.32*step(.3,fract(ph));vec2 r=p.yx-vec2(1.38,0.);float c=cos(q),s=sin(q);p.yx=vec2(c*r.x-s*r.y,s*r.x+c*r.y)+vec2(1.38,0.);}
   #endif
   #ifdef BUILD
   vHeat=0.;if(uBuild<1.){float o=order(aNor.w),t=clamp((uBuild-o*.93)/.0165,0.,1.);if(t<=0.){gl_Position=vec4(2.,2.,2.,0.);return;}float e=smoothstep(0.,1.,t);p.y+=(1.-e)*44.;vHeat=t<1.?0.:exp(-(uBuild-o*.93-.0165)*24.);}
@@ -48,9 +64,24 @@ varying vec3 vW,vN,vC,vO,vK;uniform sampler2D uDeck,uNoise;uniform float uIndoor
 #ifdef BUILD
 varying float vHeat;
 #endif
+#ifdef LIV
+uniform sampler2D uLiv;uniform vec4 uLivA;uniform vec2 uLivF;varying vec3 vP,vL;
+vec4 livery(){float w=uLivA.y-uLivA.x,u=(vP.x-uLivA.x)/w;vec3 q=normalize(vL);float top=smoothstep(.60,.74,abs(q.y));vec4 a=vec4(0.),b=vec4(0.);if(top>.01)a=texture2D(uLiv,vec2(u,clamp((uLivA.z+vP.z)/(2.*uLivA.z),.002,.998)*uLivF.x));if(top<.99){float v=clamp((uLivA.w-vP.y)/uLivA.w,.004,.996);b=q.z<0.?texture2D(uLiv,vec2(1.-u,uLivF.x+v*(uLivF.y-uLivF.x))):texture2D(uLiv,vec2(u,uLivF.y+v*(1.-uLivF.y)));}vec4 c=mix(b,a,top);return c;}
+#endif
 float seam(float x,float w){float f=abs(fract(x)-.5);return smoothstep(.5-w,.5,f);}
 void main(){${CLIP}
   float ao=vK.x;int mt=int(vK.y+.5);
+  #ifdef GROUND // baked contact shadow under aircraft, people and vehicles
+  if(mt!=15)discard;gl_FragColor=vec4(0.,0.,0.,clamp((1.-ao)*1.08-.03,0.,.86)*(1.-uUnder));return;
+  #else
+  if(mt==15)discard;
+  #endif
+  #ifdef CLEAR // see-through canopies are drawn on their own, after everything solid
+  if(mt==12)discard;
+  #endif
+  #ifdef GLASS
+  if(mt!=12)discard;{vec3 V=normalize(cameraPosition-vW),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.045+.955*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N),H=normalize(uSunDir+V);vec3 e=sky(vec3(R.x,abs(R.y),R.z),1.2)*f+uSunCol*(pow(max(dot(N,H),0.),900.)*60.+pow(max(dot(N,H),0.),90.)*.5)*shadowAt(vW+N*.12,.0011);vec3 tint=vC*vC*ambient(N)*.6;float a=mix(.34,.97,f);gl_FragColor=vec4(fogged((e+tint*a)/a,vW),a);return;}
+  #endif
   #ifdef HULLPAINT
   ${BAYS}
   #endif
@@ -58,7 +89,11 @@ vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);bool back=gl_FrontFacin
   vec3 alb=vC*vC;float rough=.62,metal=0.;vec3 emi=vec3(0.);vec3 p=vO;float fine=smoothstep(420.,60.,dist);
   
   #ifdef AIRFRAME
-  if(mt==0||mt==7){float g=vnoise(p*vec3(1.3,2.,2.)),h=vnoise(p*vec3(.7,6.,6.));alb*=.86+.2*g+.1*(h-.5);float l=max(max(seam(p.x/1.35+.13,.010),seam(p.x/2.9+.4,.008)),max(seam(p.z/1.15,.010),seam(p.y/.9+.3,.012))*.7);alb*=1.-.34*l*smoothstep(90.,14.,dist);rough=.46+.2*g;mt=99;}
+  if(mt==0||mt==7){float g=vnoise(p*vec3(1.3,2.,2.)),h=vnoise(p*vec3(.7,6.,6.));alb*=.88+.17*g+.09*(h-.5);rough=.44+.2*g;
+    #ifdef LIV
+    int pid=int(vK.z);if(pid==0||pid==20){vec4 t=livery();vec3 k=t.rgb/max(t.a,.004);alb=mix(alb,k*k,t.a);rough+=t.a*.12;}
+    #endif
+    mt=99;}
   #endif
   if(mt==0||mt==6){ // painted steel
     float n1=vnoise(p*vec3(.12,.2,.12)),n2=vnoise(p*vec3(1.1,.9,1.1)),n3=vnoise(vec3(p.x*1.7,p.y*.12,p.z*1.7));alb*=.90+.16*n1+.07*(n2-.5)+.07*(n3-.5);rough=.55+.2*n2;
@@ -73,6 +108,10 @@ vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);bool back=gl_FrontFacin
     #endif
   }else if(mt==1){
     vec2 uv=vec2((166.42-p.x)/332.84,(p.z+41.)/82.);vec3 t=texture2D(uDeck,uv).rgb;float g=vnoise(p*6.)*.5+vnoise(p*17.)*.5;alb=vec3(.050,.051,.053)*(.45+1.1*t.b)*mix(1.,.72+.56*g,fine);float wear=.80+.25*vnoise(p*vec3(1.4,1.,1.4))-.35*smoothstep(.55,.8,vnoise(p*vec3(.5,1.,2.4)));alb=mix(alb,vec3(.60,.60,.575),clamp(t.r*wear,0.,1.));alb=mix(alb,vec3(.55,.33,.045),clamp(t.g*wear,0.,1.));rough=mix(.86,.70,t.b*.6);
+    float nr=smoothstep(120.,26.,dist);if(nr>.01){vec2 q=p.xz/1.83,c=(fract(q)-.5)*1.83;float r=length(c),aa=max(fwidth(r),.006);float cup=smoothstep(.135+aa,.135-aa,r),rim=smoothstep(.028+aa,.0,abs(r-.145)),bar=smoothstep(.020+aa,.020-aa,min(abs(c.x),abs(c.y)))*cup;alb=mix(alb,vec3(.010,.010,.011),cup*nr*.92);alb=mix(alb,vec3(.20,.19,.17),max(rim*.45,bar)*nr);
+      float se=max(smoothstep(.02+fwidth(p.x),0.,abs(fract(p.x/7.32)-.5)*7.32),smoothstep(.02+fwidth(p.z),0.,abs(fract(p.z/2.44+.25)-.5)*2.44));alb*=1.-.28*se*nr;
+      float st=smoothstep(.62,.9,vnoise(vec3(p.x*.9,2.,p.z*1.6)))*smoothstep(.45,.8,vnoise(p*vec3(3.1,1.,2.7)));alb*=1.-.45*st*nr;rough=mix(rough,.38,st*.8*nr);
+      float gr=vnoise(p*31.)*.6+vnoise(p*61.)*.4;alb*=mix(1.,.62+.78*gr,smoothstep(40.,8.,dist));N=normalize(N+vec3(gr-.5,0.,vnoise(p*47.+9.)-.5)*.5*smoothstep(30.,6.,dist));}
   }else if(mt==2){rough=.06;metal=0.;alb=vec3(.006,.012,.011);emi=(vec3(.10,.62,.46)*.5+vec3(.9,.5,.2)*.12)*uNight*.5*(.5+.5*vnoise(p*vec3(.5,.7,.5)));
   }else if(mt==3){emi=alb*mix(.12,5.2,uNight);alb*=.75;
   }else if(mt==4){rough=.42;metal=.75;
@@ -101,9 +140,9 @@ vec3 V=normalize(cameraPosition-vW);vec3 N=normalize(vN);bool back=gl_FrontFacin
   gl_FragColor=vec4(fogged(col,vW),1.);}`;
 export const STEAM = { value: 0 };
 export const tex = { uDeck: { value: null }, uNoise: { value: null } };
-export function solid(geo, { build = false, parts = false, hull = false, spin = false, air = false, indoor = false, sodium = 0, dim = 1, own = null } = {}) {
-  const defines = {}; if (build) defines.BUILD = ''; if (parts) defines.PARTS = ''; if (hull) defines.HULLPAINT = ''; if (spin) defines.SPIN = ''; if (air) defines.AIRFRAME = '';
-  const uniforms = { ...U, ...tex, uMin: { value: new THREE.Vector3(...geo.userData.min) }, uScale: { value: geo.userData.scale }, uIndoor: { value: indoor ? 1 : 0 }, uDim: { value: dim }, uBurn: { value: 0 }, uSodium: { value: sodium }, uSteam: STEAM, ...(own || {}) };
-  const m = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + FRAG, side: THREE.DoubleSide });
-  m.userData.depth = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + `varying vec3 vW,vN,vC,vO,vK;void main(){${CLIP}gl_FragColor=vec4(1.);}`, side: THREE.DoubleSide, colorWrite: false }); return m;
+export function solid(geo, { build = false, parts = false, hull = false, spin = false, air = false, indoor = false, sodium = 0, dim = 1, own = null, liv = null, folded = false, clear = false, glass = false, crew = false, ground = false, defs = null } = {}) {
+  const defines = {}; if (build) defines.BUILD = ''; if (parts) defines.PARTS = ''; if (hull) defines.HULLPAINT = ''; if (spin) defines.SPIN = ''; if (air) defines.AIRFRAME = ''; if (liv) defines.LIV = ''; if (folded) defines.FOLDED = ''; if (clear) defines.CLEAR = ''; if (glass) defines.GLASS = ''; if (crew) defines.CREW = ''; if (ground) defines.GROUND = ''; Object.assign(defines, defs || {});
+  const uniforms = { ...U, ...tex, uMin: { value: new THREE.Vector3(...geo.userData.min) }, uScale: { value: geo.userData.scale }, uIndoor: { value: indoor ? 1 : 0 }, uDim: { value: dim }, uBurn: { value: 0 }, uSodium: { value: sodium }, uSteam: STEAM, ...(liv || {}), ...(own || {}) };
+  const m = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + FRAG, side: THREE.DoubleSide, transparent: glass || ground, depthWrite: !(glass || ground) }); if (glass || ground) return m;
+  m.userData.depth = new THREE.ShaderMaterial({ defines, uniforms, vertexShader: COMMON + VERT, fragmentShader: FCOMMON + `varying vec3 vW,vN,vC,vO,vK;void main(){${CLIP}if(vK.y>14.5)discard;gl_FragColor=vec4(1.);}`, side: THREE.DoubleSide, colorWrite: false }); return m;
 }
